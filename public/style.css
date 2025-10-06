@@ -1,0 +1,85 @@
+/* ===== ESTILOS PERSONALIZADOS ===== */
+body {
+  background-color: #f4f6f9;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+/* Navbar */
+.navbar {
+  background: linear-gradient(90deg, #004080, #0066cc);
+  box-shadow: 0 3px 6px rgba(0,0,0,0.2);
+}
+
+.navbar-brand {
+  font-weight: bold;
+  font-size: 1.2rem;
+}
+
+/* Card */
+.card {
+  border: none;
+  border-radius: 12px;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+}
+
+.card-title {
+  color: #004080;
+  font-weight: 600;
+}
+
+/* Labels */
+.form-label {
+  font-weight: 500;
+  color: #333;
+}
+
+/* Inputs */
+.form-control {
+  border-radius: 8px;
+  border: 1px solid #ccc;
+  transition: 0.2s ease-in-out;
+}
+
+.form-control:focus {
+  border-color: #0066cc;
+  box-shadow: 0 0 6px rgba(0,102,204,0.4);
+}
+
+/* Botón principal */
+.btn-success {
+  background: linear-gradient(90deg, #28a745, #34d058);
+  border: none;
+  border-radius: 8px;
+  font-weight: 600;
+  transition: transform 0.15s ease-in-out;
+}
+
+.btn-success:hover {
+  transform: scale(1.05);
+  background: linear-gradient(90deg, #218838, #28a745);
+}
+
+/* Tabla */
+.table {
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.table thead {
+  background: #0066cc;
+  color: white;
+}
+
+.table-striped tbody tr:nth-of-type(odd) {
+  background-color: #f9fcff;
+}
+
+.table-hover tbody tr:hover {
+  background-color: #eaf4ff;
+  transition: 0.2s;
+}
+
+/* Mensajes */
+#msg {
+  font-size: 1rem;
+}

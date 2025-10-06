@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Panel Administrador - DAEM Talca</title>
+  <style>
+    body {
+      font-family: "Segoe UI", sans-serif;
+      margin: 0;
+      background: #f4f6f8;
+    }
+    header {
+      background: #1e3799;
+      color: white;
+      padding: 15px 25px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    header h1 {
+      font-size: 1.2rem;
+      margin: 0;
+    }
+    button {
+      background: #4a69bd;
+      color: white;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    button:hover {
+      background: #3b5998;
+    }
+    main {
+      padding: 20px;
+      max-width: 1200px;
+      margin: auto;
+    }
+    h2 {
+      color: #1e3799;
+      margin-top: 30px;
+      border-bottom: 2px solid #1e3799;
+      padding-bottom: 5px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: white;
+      margin-top: 10px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+    th, td {
+      border: 1px solid #ddd;
+      padding: 8px;
+      font-size: 0.9rem;
+      text-align: left;
+    }
+    th {
+      background-color: #1e3799;
+      color: white;
+    }
+    tr:nth-child(even) {
+      background-color: #f2f2f2;
+    }
+    .status {
+      font-weight: bold;
+      text-transform: capitalize;
+    }
+    .status.creado { color: #e67e22; }
+    .status.ingresado { color: #27ae60; }
+
+    /* Modal */
+    .modal {
+      display: none;
+      position: fixed;
+      z-index: 999;
+      left: 0; top: 0;
+      width: 100%; height: 100%;
+      background: rgba(0,0,0,0.5);
+      justify-content: center;
+      align-items: center;
+    }
+    .modal-content {
+      background: white;
+      padding: 20px;
+      border-radius: 8px;
+      width: 400px;
+      max-width: 90%;
+    }
+    .modal-content h3 {
+      margin-top: 0;
+      color: #1e3799;
+    }
+    .modal-content input, select {
+      width: 100%;
+      padding: 8px;
+      margin-bottom: 10px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+    }
+    .modal-content button {
+      margin-right: 10px;
+    }
+
+    @media (max-width: 768px) {
+      table { font-size: 0.8rem; }
+      header { flex-direction: column; align-items: flex-start; }
+      header h1 { margin-bottom: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Panel de Administración - DAEM Talca</h1>
+    <div>
+      <button onclick="abrirModalNuevoUsuario()">➕ Nuevo Usuario</button>
+      <button onclick="recargar()">🔄 Recargar</button>
+      <button onclick="logout()">🚪 Cerrar Sesión</button>
+    </div>
+  </header>
+
+  <main>
+    <h2>🎫 Tickets Globales</h2>
+    <table id="tablaTickets">
+      <thead>
+        <tr>
+          <th>Establecimiento</th>
+          <th>Director</th>
+          <th>Funcionario</th>
+          <th>RUT</th>
+          <th>Cargo</th>
+          <th>Función</th>
+          <th>Fecha</th>
+          <th>Hora</th>
+          <th>Estado</th>
+          <th>Creado</th>
+          <th>Ingresado</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+
+    <h2>👥 Gestión de Usuarios</h2>
+    <table id="tablaUsuarios">
+      <thead>
+        <tr>
+          <th>Nombre</th>
+          <th>RUT</th>
+          <th>Rol</th>
+          <th>Establecimiento</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </main>
+
+  <!-- Modal de edición -->
+  <div class="modal" id="modalUsuario">
+    <div class="modal-content">
+      <h3 id="modalTitulo">Editar Usuario</h3>
+      <input type="hidden" id="usuarioId">
+      <label>Nombre:</label>
+      <input type="text" id="nombreUsuario">
+      <label>RUT:</label>
+      <input type="text" id="rutUsuario">
+      <label>Contraseña:</label>
+      <input type="password" id="passwordUsuario">
+      <label>Rol:</label>
+      <select id="rolUsuario">
+        <option value="director">Director</option>
+        <option value="funcionario">Funcionario</option>
+      </select>
+      <label>Establecimiento:</label>
+      <select id="establecimientoUsuario"></select>
+      <div style="text-align: right;">
+        <button onclick="guardarUsuario()">💾 Guardar</button>
+        <button onclick="cerrarModal()">❌ Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let usuariosGlobal = [];
+    let establecimientos = [];
+
+    async function cargarAdminData() {
+      try {
+        const res = await fetch("/admin-data", { credentials: "include" });
+        if (!res.ok) throw new Error("Error al cargar datos del admin");
+
+        const data = await res.json();
+        cargarTickets(data.tickets);
+        cargarUsuarios(data.usuarios);
+        establecimientos = data.establecimientos || [];
+        cargarSelectEstablecimientos();
+      } catch (err) {
+        console.error("❌ Error cargando panel admin:", err);
+        alert("Error cargando datos del panel administrador");
+      }
+    }
+
+    function cargarTickets(tickets) {
+      const tbody = document.querySelector("#tablaTickets tbody");
+      tbody.innerHTML = "";
+      if (!tickets.length) {
+        tbody.innerHTML = "<tr><td colspan='11'>No hay tickets registrados</td></tr>";
+        return;
+      }
+      tickets.forEach(t => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${t.establecimiento || "-"}</td>
+          <td>${t.director_nombre || "-"}</td>
+          <td>${t.nombre_funcionario || "-"}</td>
+          <td>${t.rut_funcionario || "-"}</td>
+          <td>${t.cargo || "-"}</td>
+          <td>${t.funcion || "-"}</td>
+          <td>${t.fecha_salida || "-"}</td>
+          <td>${t.hora_salida || "-"}</td>
+          <td class="status ${t.estado}">${t.estado}</td>
+          <td>${t.creado_en ? new Date(t.creado_en).toLocaleString() : ""}</td>
+          <td>${t.ingresado_en ? new Date(t.ingresado_en).toLocaleString() : "-"}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function cargarUsuarios(usuarios) {
+      usuariosGlobal = usuarios;
+      const tbody = document.querySelector("#tablaUsuarios tbody");
+      tbody.innerHTML = "";
+      if (!usuarios.length) {
+        tbody.innerHTML = "<tr><td colspan='5'>No hay usuarios registrados</td></tr>";
+        return;
+      }
+      usuarios.forEach(u => {
+        const establecimiento = establecimientos.find(e => e.id === u.establecimiento_id)?.nombre || "-";
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${u.nombre}</td>
+          <td>${u.rut}</td>
+          <td>${u.rol}</td>
+          <td>${establecimiento}</td>
+          <td>
+            <button onclick="editarUsuario(${u.id})">✏️ Editar</button>
+            <button onclick="eliminarUsuario(${u.id})" style="background:#e74c3c;">🗑️ Eliminar</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function cargarSelectEstablecimientos() {
+      const select = document.getElementById("establecimientoUsuario");
+      select.innerHTML = `<option value="">Sin asignar</option>`;
+      establecimientos.forEach(e => {
+        const option = document.createElement("option");
+        option.value = e.id;
+        option.textContent = e.nombre;
+        select.appendChild(option);
+      });
+    }
+
+    function abrirModalNuevoUsuario() {
+      document.getElementById("modalTitulo").textContent = "Agregar Nuevo Usuario";
+      document.getElementById("usuarioId").value = "";
+      document.getElementById("nombreUsuario").value = "";
+      document.getElementById("rutUsuario").value = "";
+      document.getElementById("passwordUsuario").value = "";
+      document.getElementById("rolUsuario").value = "director";
+      document.getElementById("establecimientoUsuario").value = "";
+      document.getElementById("modalUsuario").style.display = "flex";
+    }
+
+    function editarUsuario(id) {
+      const u = usuariosGlobal.find(x => x.id === id);
+      if (!u) return;
+      document.getElementById("modalTitulo").textContent = "Editar Usuario";
+      document.getElementById("usuarioId").value = u.id;
+      document.getElementById("nombreUsuario").value = u.nombre;
+      document.getElementById("rutUsuario").value = u.rut;
+      document.getElementById("passwordUsuario").value = "";
+      document.getElementById("rolUsuario").value = u.rol;
+      document.getElementById("establecimientoUsuario").value = u.establecimiento_id ?? "";
+      document.getElementById("modalUsuario").style.display = "flex";
+    }
+
+    function cerrarModal() {
+      document.getElementById("modalUsuario").style.display = "none";
+    }
+
+    async function guardarUsuario() {
+      const id = document.getElementById("usuarioId").value;
+      const nombre = document.getElementById("nombreUsuario").value.trim();
+      const rut = document.getElementById("rutUsuario").value.trim();
+      const password = document.getElementById("passwordUsuario").value.trim();
+      const rol = document.getElementById("rolUsuario").value;
+      const establecimiento_id = document.getElementById("establecimientoUsuario").value || null;
+
+      if (!nombre || !rut || (!id && !password)) {
+        alert("Nombre, RUT y contraseña (si es nuevo) son obligatorios");
+        return;
+      }
+
+      const payload = { nombre, rut, password, rol, establecimiento_id };
+      const url = id ? `/api/usuarios/${id}` : "/api/usuarios";
+      const method = id ? "PUT" : "POST";
+
+      try {
+        const res = await fetch(url, {
+          method,
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          body: JSON.stringify(payload)
+        });
+
+        const data = await res.json();
+        alert(data.message);
+        cerrarModal();
+        recargar();
+      } catch (err) {
+        console.error(err);
+        alert("Error guardando usuario");
+      }
+    }
+
+    async function eliminarUsuario(id) {
+      if (!confirm("¿Seguro que deseas eliminar este usuario?")) return;
+      try {
+        const res = await fetch(`/api/usuarios/${id}`, {
+          method: "DELETE",
+          credentials: "include"
+        });
+        const data = await res.json();
+        alert(data.message);
+        recargar();
+      } catch (err) {
+        console.error(err);
+        alert("Error eliminando usuario");
+      }
+    }
+
+    async function logout() {
+      await fetch("/api/logout", { credentials: "include" });
+      window.location.href = "/login.html";
+    }
+
+    function recargar() {
+      cargarAdminData();
+    }
+
+    cargarAdminData();
+  </script>
+</body>
+</html>

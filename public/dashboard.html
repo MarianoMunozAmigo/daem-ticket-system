@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Panel - DAEM Talca</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet"/>
+
+  <style>
+    :root {
+      --brand-1: #b80000;
+      --brand-2: #e60000;
+      --accent-1: #b80000;
+      --accent-2: #ff3333;
+      --card-bg: #ffffff;
+      --bg: #f9f9f9;
+    }
+
+    body {
+      background: var(--bg);
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    .navbar {
+      background: #fff;
+      border-bottom: 4px solid var(--brand-1);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+    }
+
+    .navbar-brand img { height: 45px; }
+
+    .navbar-title {
+      font-size: 1.8rem;
+      font-weight: 800;
+      color: var(--brand-1);
+      margin-left: 12px;
+      letter-spacing: 0.5px;
+    }
+
+    .navbar-user {
+      font-size: 1rem;
+      font-weight: bold;
+      color: var(--brand-1);
+      margin-left: 18px;
+    }
+
+    .btn-logout {
+      background: var(--brand-1);
+      border: none;
+      color: #fff;
+      font-weight: 500;
+      padding: .35rem .9rem;
+      border-radius: 6px;
+    }
+
+    .btn-logout:hover { background: var(--accent-2); }
+
+    .card {
+      border: none;
+      border-radius: 12px;
+      background: var(--card-bg);
+      box-shadow: 0 6px 18px rgba(2,6,23,0.06);
+    }
+
+    .card-title { color: var(--brand-1); font-weight: 600; }
+
+    .form-control {
+      border-radius: 8px;
+      border: 1px solid #d7dbe0;
+      transition: all .15s ease;
+    }
+
+    .form-control:focus {
+      border-color: var(--brand-2);
+      box-shadow: 0 4px 14px rgba(200,0,0,0.2);
+      transform: translateY(-1px);
+    }
+
+    /* ✅ Estilo del SELECT (lista desplegable) */
+    select {
+      width: 100%;
+      padding: 10px;
+      margin: 8px 0;
+      border: 1px solid #d7dbe0;
+      border-radius: 8px;
+      font-size: 1em;
+      background-color: #fff;
+      color: #333;
+      transition: all .15s ease;
+    }
+
+    select:focus {
+      border-color: var(--brand-2);
+      box-shadow: 0 4px 14px rgba(200,0,0,0.2);
+      outline: none;
+      transform: translateY(-1px);
+    }
+
+    .btn-save {
+      background: linear-gradient(90deg, var(--accent-1), var(--accent-2));
+      border: none;
+      color: white;
+      border-radius: 8px;
+      padding: .55rem 1.2rem;
+      font-weight: 600;
+      font-size: 0.95rem;
+      transition: transform .12s ease, box-shadow .12s ease;
+      box-shadow: 0 4px 12px rgba(200,0,0,0.2);
+    }
+
+    .btn-save:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(200,0,0,0.25);
+    }
+
+    .table thead {
+      background: linear-gradient(90deg, var(--brand-1), var(--brand-2));
+      color: #fff;
+    }
+
+    .estado {
+      font-weight: bold;
+      text-transform: capitalize;
+      padding: 4px 10px;
+      border-radius: 6px;
+      color: #fff;
+      display: inline-block;
+    }
+
+    .estado.creado { background: #dc3545; }     /* rojo */
+    .estado.ingresado { background: #ffc107; }  /* amarillo */
+    .estado.cerrado { background: #28a745; }    /* verde */
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container-fluid d-flex justify-content-between align-items-center">
+      <div class="d-flex align-items-center">
+        <a class="navbar-brand" href="#">
+          <img src="daem_logo.png" alt="DAEM Logo">
+        </a>
+        <span class="navbar-title">Panel</span>
+        <span id="userInfo" class="navbar-user"></span>
+      </div>
+      <div>
+        <button id="logoutBtn" class="btn-logout">Salir</button>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container py-4">
+    <div class="card mb-4">
+      <div class="card-body">
+        <h5 class="card-title">Crear Ticket</h5>
+        <form id="ticketForm" class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label">Establecimiento</label>
+            <input type="text" id="establecimiento" class="form-control" disabled />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Nombre funcionario</label>
+            <input type="text" id="nombre_funcionario" class="form-control" required />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">RUT funcionario</label>
+            <input type="text" id="rut_funcionario" class="form-control" required />
+          </div>
+
+          <!-- ✅ Campo CARGO actualizado -->
+          <div class="col-md-6">
+            <label class="form-label">Cargo</label>
+            <select id="cargo" name="cargo" required>
+              <option value="">Seleccione un cargo</option>
+              <option value="Docente">Docente</option>
+              <option value="Asistente">Asistente</option>
+            </select>
+          </div>
+
+          <div class="col-12">
+            <label class="form-label">Función</label>
+            <input type="text" id="funcion" class="form-control" required />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Fecha salida</label>
+            <input type="date" id="fecha_salida" class="form-control" required />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Hora salida</label>
+            <input type="time" id="hora_salida" class="form-control" required />
+          </div>
+          <div class="col-12 text-center mt-3">
+            <button type="submit" class="btn-save">💾 Guardar Ticket</button>
+          </div>
+        </form>
+        <div id="msg" class="text-center"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-body">
+        <h5 class="card-title">Historial de Tickets</h5>
+        <div class="table-responsive">
+          <table class="table table-striped table-hover align-middle">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Funcionario</th>
+                <th>RUT</th>
+                <th>Cargo</th>
+                <th>Función</th>
+                <th>Fecha salida</th>
+                <th>Hora salida</th>
+                <th>Estado</th>
+                <th>Creado en</th>
+                <th>Ingresado en</th>
+              </tr>
+            </thead>
+            <tbody id="ticketsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    async function cargarDashboard() {
+      try {
+        const res = await fetch('/dashboard-data', { credentials: 'same-origin' });
+        if (!res.ok) { window.location.href = '/login.html'; return; }
+        const data = await res.json();
+
+        document.getElementById('establecimiento').value = data.establecimiento || '';
+        document.getElementById('userInfo').textContent = `(${data.rol}) ${data.nombre || ''}`;
+
+        const tbody = document.getElementById('ticketsBody');
+        tbody.innerHTML = '';
+        (data.tickets || []).forEach(t => {
+          const tr = document.createElement('tr');
+          const estadoClass = t.estado?.toLowerCase() || 'creado';
+          tr.innerHTML = `
+            <td>${t.id}</td>
+            <td>${t.nombre_funcionario ?? ''}</td>
+            <td>${t.rut_funcionario ?? ''}</td>
+            <td>${t.cargo ?? ''}</td>
+            <td>${t.funcion ?? ''}</td>
+            <td>${t.fecha_salida ?? ''}</td>
+            <td>${t.hora_salida ?? ''}</td>
+            <td><span class="estado ${estadoClass}">${t.estado ?? 'creado'}</span></td>
+            <td>${t.creado_en ? new Date(t.creado_en).toLocaleString('es-CL') : ''}</td>
+            <td>${t.ingresado_en ? new Date(t.ingresado_en).toLocaleString('es-CL') : ''}</td>
+          `;
+          tbody.appendChild(tr);
+        });
+      } catch {
+        window.location.href = '/login.html';
+      }
+    }
+
+    document.getElementById('ticketForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const body = {
+        nombre_funcionario: document.getElementById('nombre_funcionario').value.trim(),
+        rut_funcionario: document.getElementById('rut_funcionario').value.trim(),
+        cargo: document.getElementById('cargo').value.trim(),
+        funcion: document.getElementById('funcion').value.trim(),
+        fecha_salida: document.getElementById('fecha_salida').value,
+        hora_salida: document.getElementById('hora_salida').value
+      };
+      const msgEl = document.getElementById('msg');
+      try {
+        const res = await fetch('/api/tickets', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        const data = await res.json();
+        if (res.ok) {
+          msgEl.textContent = data.message || 'Ticket guardado';
+          msgEl.className = 'text-success';
+          cargarDashboard();
+          e.target.reset();
+        } else {
+          msgEl.textContent = data.message || 'Error al guardar ticket';
+          msgEl.className = 'text-danger';
+        }
+      } catch {
+        msgEl.textContent = 'Error de conexión con el servidor';
+        msgEl.className = 'text-danger';
+      }
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', async () => {
+      await fetch('/api/logout', { credentials: 'same-origin' });
+      window.location.href = '/login.html';
+    });
+
+    cargarDashboard();
+  </script>
+</body>
+</html>
